@@ -1,0 +1,40 @@
+name: Import FRIDAY repository
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clone source repository with full history
+        run: git clone --bare https://github.com/fatmakahraman304-hash/JARV-S.git source.git
+
+      - name: Verify source revision
+        env:
+          EXPECTED_MAIN: 9115b730a022fb64a680615bf37448c57cf6562a
+        run: |
+          actual="$(git -C source.git rev-parse refs/heads/main)"
+          if [ "$actual" != "$EXPECTED_MAIN" ]; then
+            echo "Source main changed since the transfer was prepared."
+            echo "Expected: $EXPECTED_MAIN"
+            echo "Actual:   $actual"
+            exit 1
+          fi
+
+      - name: Push all branches and tags to FRIDAY
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET_REPOSITORY: ${{ github.repository }}
+        run: |
+          target_url="https://x-access-token:${GH_TOKEN}@github.com/${TARGET_REPOSITORY}.git"
+          git -C source.git push --force "$target_url" \
+            '+refs/heads/*:refs/heads/*' \
+            '+refs/tags/*:refs/tags/*'
+          git -C source.git remote add target "$target_url"
+          git -C source.git lfs install
+          git -C source.git lfs fetch --all origin || true
+          git -C source.git lfs push --all target || true
