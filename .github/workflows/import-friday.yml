@@ -27,9 +27,13 @@ jobs:
 
       - name: Push all branches and tags to FRIDAY
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.FRIDAY_IMPORT_TOKEN }}
           TARGET_REPOSITORY: ${{ github.repository }}
         run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "Missing repository secret: FRIDAY_IMPORT_TOKEN"
+            exit 1
+          fi
           target_url="https://x-access-token:${GH_TOKEN}@github.com/${TARGET_REPOSITORY}.git"
           git -C source.git push --force "$target_url" \
             '+refs/heads/*:refs/heads/*' \
